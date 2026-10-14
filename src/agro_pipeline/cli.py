@@ -21,6 +21,45 @@ def _init_db(_: argparse.Namespace) -> None:
     print(f"schema aplicado: {resumo['fontes']} fontes, {resumo['series_ativas']} séries ativas")
 
 
+def _criar_usuario_painel(_: argparse.Namespace) -> None:
+    """Cria (ou troca a senha do) usuário somente leitura do painel publicado.
+
+    A URL de conexão vai para .streamlit/secrets.toml (fora do git), de onde é copiada para
+    os Secrets do Streamlit Cloud. A senha nunca é impressa.
+    """
+    import secrets
+    from pathlib import Path
+
+    from sqlalchemy import text
+
+    from agro_pipeline.db.conexao import engine
+    from agro_pipeline.db.inicializar import PAPEL_PAINEL, sql_permissoes_painel
+
+    senha = secrets.token_urlsafe(24)  # só A-Z a-z 0-9 - _: seguro em SQL e em URL
+    with engine().begin() as conn:
+        existe = conn.execute(text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": PAPEL_PAINEL}).first()
+        conn.exec_driver_sql(f"{'ALTER' if existe else 'CREATE'} ROLE {PAPEL_PAINEL} WITH LOGIN PASSWORD '{senha}'")
+        # defesa extra: mesmo com GRANT errado, a sessão desse usuário não consegue escrever
+        conn.exec_driver_sql(f"ALTER ROLE {PAPEL_PAINEL} SET default_transaction_read_only = on")
+        conn.exec_driver_sql(sql_permissoes_painel())
+
+    dono = config.database_url()
+    # no pooler do Supabase o usuário vem como <papel>.<id do projeto>
+    sufixo = "." + dono.username.split(".", 1)[1] if "." in (dono.username or "") else ""
+    url = dono.set(username=PAPEL_PAINEL + sufixo, password=senha)
+
+    destino = Path(".streamlit/secrets.toml")
+    destino.parent.mkdir(exist_ok=True)
+    destino.write_text(
+        "# Conexão SOMENTE LEITURA do painel. Não commitar (está no .gitignore).\n"
+        "# Copie este conteúdo para Settings > Secrets do app no Streamlit Cloud.\n"
+        f'DATABASE_URL = "{url.render_as_string(hide_password=False)}"\n',
+        encoding="utf-8",
+    )
+    print(f"usuário {PAPEL_PAINEL} {'atualizado (senha trocada)' if existe else 'criado'}; "
+          f"conexão gravada em {destino}")
+
+
 def _coletar(args: argparse.Namespace) -> None:
     from agro_pipeline.pipeline import executar
 
@@ -129,6 +168,9 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("qualidade", help="roda as checagens de qualidade sobre o banco").set_defaults(
         func=_qualidade
     )
+    sub.add_parser(
+        "criar-usuario-painel", help="cria/troca a senha do usuário somente leitura do painel publicado"
+    ).set_defaults(func=_criar_usuario_painel)
 
     args = parser.parse_args(argv)
     args.func(args)

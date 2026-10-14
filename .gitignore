@@ -7,3 +7,4 @@ __pycache__/
 *.duckdb
 data/
 *.egg-info/
+.streamlit/secrets.toml

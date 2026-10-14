@@ -41,6 +41,28 @@ def coletas(execucao_id: int) -> pd.DataFrame:
 
 
 @st.cache_data(ttl=300, show_spinner=False)
+def resumo() -> dict:
+    """Números da página Sobre."""
+    linha = _ler("""
+        SELECT
+            (SELECT count(*) FROM observacao) AS observacoes,
+            (SELECT count(*) FROM serie WHERE ativa) AS series,
+            (SELECT min(data) FROM observacao) AS desde,
+            (SELECT max(data) FROM observacao o JOIN serie s ON s.id = o.serie_id
+              WHERE s.categoria = 'preco') AS ultimo_preco,
+            (SELECT count(*) FROM execucao WHERE ambiente = 'github_actions') AS exec_nuvem,
+            (SELECT count(*) FROM execucao WHERE ambiente = 'github_actions' AND status = 'sucesso') AS exec_nuvem_ok,
+            (SELECT min(iniciada_em) AT TIME ZONE 'America/Sao_Paulo' FROM execucao
+              WHERE ambiente = 'github_actions') AS nuvem_desde,
+            (SELECT count(*) FROM checagem_qualidade
+              WHERE criada_em = (SELECT max(criada_em) FROM checagem_qualidade)) AS checagens,
+            (SELECT count(*) FILTER (WHERE aprovada) FROM checagem_qualidade
+              WHERE criada_em = (SELECT max(criada_em) FROM checagem_qualidade)) AS checagens_ok
+    """)
+    return linha.iloc[0].to_dict()
+
+
+@st.cache_data(ttl=300, show_spinner=False)
 def total_observacoes() -> int:
     return int(_ler("SELECT count(*) AS n FROM observacao")["n"].iloc[0])
 

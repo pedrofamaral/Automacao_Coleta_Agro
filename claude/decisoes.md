@@ -239,6 +239,27 @@ status sempre com ícone; tabela equivalente para cada gráfico.
 **Teste:** smoke test das 3 páginas e do `app.py` com `streamlit.testing.v1.AppTest`, sem
 exceções. Falta o teste visual pelo Pedro.
 
+## 2026-10-14 — Operação contínua: 17 dias sem falha
+Execuções agendadas #5–#21 (27/09 → 13/10), todas `sucesso` no GitHub Actions, 11–25 s cada;
+dados até 13/10. O cron do GitHub dispara com atraso (21h24–23h54 BRT em vez de 19h) — não
+afeta a coleta. Radiação NASA de 07/09 segue nula na fonte e saiu da janela de 30 dias de
+reconsulta: lacuna permanente de 1 dia (limitação a citar). 0 revisões de valores pelas fontes.
+
+## 2026-10-14 — Publicação do painel no Streamlit Community Cloud
+**Decisão:** publicar o painel (para o orientador ver o ETL e a qualidade), com:
+- usuário de banco **`painel_leitura`** (comando `criar-usuario-painel`): `GRANT SELECT` +
+  policy de SELECT só para ele em cada tabela (RLS continua bloqueando o `anon` da API) +
+  `default_transaction_read_only = on`. Permissões reaplicadas em todo `init-db`, porque a
+  `vw_dataset_diario` é recriada diariamente e perderia o GRANT.
+- URL de conexão gravada em `.streamlit/secrets.toml` (fora do git) → colada nos Secrets do app;
+  `painel/app.py` copia `st.secrets["DATABASE_URL"]` para o ambiente antes de importar o pipeline
+  e importa de `src/` (o pacote não é instalado na nuvem); `painel/requirements.txt` sem agrobr.
+- Página inicial **"Sobre o projeto"** com números ao vivo, como funciona, fontes, achados e
+  próxima etapa.
+**Verificado:** com o usuário de leitura, leitura de todas as tabelas/views ok; INSERT, DELETE e
+DROP bloqueados; `anon` segue vendo 0 linhas; 4 páginas sem exceção (AppTest).
+**Escopo:** continua ferramenta de apoio (dashboard de produto segue fora do escopo).
+
 ---
 
 ## Questões em aberto

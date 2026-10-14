@@ -1,0 +1,10 @@
+# Dependências do painel no Streamlit Cloud (o painel não coleta, então não precisa do agrobr).
+streamlit>=1.40
+plotly>=5.24
+pandas>=2.2
+numpy
+sqlalchemy>=2.0
+psycopg[binary]>=3.2
+holidays>=0.60
+python-dotenv>=1.0
+tzdata

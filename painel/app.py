@@ -4,12 +4,28 @@ Rodar: streamlit run painel/app.py
 Ferramenta de inspeção/análise exploratória (não é o dashboard de produto, fora do escopo).
 """
 
+import os
+import sys
+from pathlib import Path
+
 import streamlit as st
+
+# No Streamlit Cloud o pacote não é instalado: importa direto de src/.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+# A conexão do painel vem dos Secrets (Streamlit Cloud ou .streamlit/secrets.toml local), com o
+# usuário somente leitura; precisa estar no ambiente antes de importar o agro_pipeline.
+try:
+    if "DATABASE_URL" in st.secrets:
+        os.environ["DATABASE_URL"] = st.secrets["DATABASE_URL"]
+except Exception:
+    pass  # sem secrets: usa o .env local (desenvolvimento)
 
 st.set_page_config(page_title="Pipeline Agro", page_icon="🌾", layout="wide")
 
 paginas = st.navigation([
-    st.Page("paginas/operacao.py", title="Operação", icon="⚙️", default=True),
+    st.Page("paginas/sobre.py", title="Sobre o projeto", icon="🌾", default=True),
+    st.Page("paginas/operacao.py", title="Operação", icon="⚙️"),
     st.Page("paginas/qualidade.py", title="Qualidade", icon="🔎"),
     st.Page("paginas/exploracao.py", title="Exploração", icon="📈"),
 ])

@@ -1,8 +1,11 @@
 # TCC — Pipeline de dados públicos do agronegócio
 
-Contexto do projeto (escopo, fontes, arquitetura): @claude/projeto.md
-Plano aprovado (schema, fluxo, cronograma até 20/10/2026): @claude/plano.md
+**Comece por aqui:** @claude/estado-atual.md (passagem de contexto: o que foi feito, mapa do
+código, dados no banco, próximas tarefas). Atualizar esse arquivo ao fim de cada sessão.
+
+Contexto original do projeto (escopo, fontes): @claude/projeto.md
 Decisões técnicas, resultados e questões em aberto: @claude/decisoes.md
+Plano inicial (27/09, parcialmente superado — vale o decisoes.md): claude/plano.md
 
 ## Como trabalhar neste projeto
 
@@ -13,7 +16,7 @@ Decisões técnicas, resultados e questões em aberto: @claude/decisoes.md
 - Toda decisão técnica relevante (tecnologia, schema, trade-off) deve ser registrada em
   `claude/decisoes.md` com data e justificativa — é insumo para o relatório final.
 - Ambiente de desenvolvimento: Windows 11, sem Docker (virtualização desligada na BIOS).
-  Banco é o Supabase (conexão em `.env`, nunca commitar). Repositório:
+  Banco é o Supabase (conexão em `.env`, nunca commitar nem imprimir). Repositório:
   https://github.com/pedrofamaral/Automacao_Coleta_Agro
 
 ## Comandos (a partir da raiz, com `.venv`)
@@ -28,14 +31,3 @@ Decisões técnicas, resultados e questões em aberto: @claude/decisoes.md
 ```
 No terminal do Windows, usar `PYTHONIOENCODING=utf-8` se a saída quebrar acentos.
 A coleta roda sozinha no GitHub Actions todo dia às 19h (BRT).
-
-## Status (atualizar ao fim de cada sessão)
-
-- Blocos 1–5 prontos (fundação, banco, coletores + backfill, automação, qualidade) + painel.
-- Painel aprovado pelo Pedro no teste local (27/09).
-- **Pedido do Pedro (próxima sessão):** documentar cada módulo e a ideia por trás dele
-  (coletores, validação, repositório, pipeline, qualidade, painel) — `docs/arquitetura.md` +
-  README, escrito para servir de base ao relatório.
-- **Próximos:** bloco 6 (testes de robustez com banco: falha de rede, revisão, reprocessamento
-  — falta o comando `reprocessar`), bloco 7 (experimento baseline × XGBoost, walk-forward;
-  tratar trecho congelado da soja 2014-09-29 → 2015-01-26), bloco 8 (README e relatório).
