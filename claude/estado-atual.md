@@ -191,6 +191,9 @@ soja × milho +0,41, **soja × dólar +0,37**; anomalia de chuva no mesmo mês ~
 - [x] ~~Conferir as execuções agendadas~~ — 17/17 ok até 13/10.
 - [ ] Ok do orientador para o painel como ferramenta interna (Pedro vai falar com ele).
 - [ ] PTAX: usar `ptax_venda` como principal no ML (padrão de mercado) — confirmar com Pedro.
+- **Streamlit Cloud não reinicia no deploy:** módulos importados ficam velhos em memória. O
+  `painel/app.py` recarrega `dados` e `estilo` a cada execução; se surgir `AttributeError` em
+  outro módulo (ex.: `agro_pipeline.*`) após um push, usar Manage app → Reboot app.
 - **Nunca usar `%` no `schema.sql`** (nem em comentário): o psycopg trata como parâmetro e o
   `init-db` — e a coleta diária — quebra. Há teste para isso.
 - **Gotchas:** no terminal do Windows usar `PYTHONIOENCODING=utf-8`; o `load_dotenv` precisa de

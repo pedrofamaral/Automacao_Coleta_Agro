@@ -21,6 +21,18 @@ try:
 except Exception:
     pass  # sem secrets: usa o .env local (desenvolvimento)
 
+import importlib  # noqa: E402
+
+import dados  # noqa: E402
+import estilo  # noqa: E402
+
+# No Streamlit Cloud o servidor continua de pé quando chega código novo do GitHub: o app.py e as
+# páginas são relidos, mas módulos já importados ficam na versão antiga em memória (uma página
+# nova chamando uma função nova de dados.py dava AttributeError). Recarregar a cada execução
+# custa milissegundos; o cache de dados (st.cache_data) é preservado.
+importlib.reload(dados)
+importlib.reload(estilo)
+
 st.set_page_config(page_title="Pipeline Agro", page_icon="🌾", layout="wide")
 
 paginas = st.navigation([
