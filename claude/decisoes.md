@@ -260,6 +260,84 @@ reconsulta: lacuna permanente de 1 dia (limitação a citar). 0 revisões de val
 DROP bloqueados; `anon` segue vendo 0 linhas; 4 páginas sem exceção (AppTest).
 **Escopo:** continua ferramenta de apoio (dashboard de produto segue fora do escopo).
 
+## 2026-10-14 — Bloco 7 (experimento de validação) concluído
+**Implementação:** `src/agro_pipeline/ml/` (`features.py`, `experimento.py`, `graficos.py`),
+comando `python -m agro_pipeline experimento` (requer `.[ml]`); resultados em
+`docs/experimento/` (`resultados.md`, `metricas.csv`, `previsoes.csv`, 3 figuras).
+**Desenho:**
+- Alvo = log-retorno do preço CEPEA entre t e t+h (h = 1 e 5 pregões); preço previsto =
+  preço_t × exp(retorno previsto). Prever retorno e não nível porque árvores não extrapolam
+  (o preço de 2026 é o maior da série).
+- Features no dia t: retornos do próprio preço (1/5/10/20), distância às médias 20/60,
+  volatilidade 20, retornos do outro grão e do dólar PTAX, mês (seno/cosseno), chuva 30/90 dias
+  e temperatura máxima 30 dias nas 3 regiões **com 5 dias de atraso** (disponibilidade real da
+  NASA). Vento fora (suspeito em Sorriso).
+- Walk-forward anual 2019–2026; treino só com linhas cujo **alvo** termina antes de 1º/jan do
+  ano de teste (filtrar pela data t deixaria o fim do treino ver preços do ano de teste).
+- Trecho congelado da soja excluído (29/09/2014 → 26/01/2015, ±100 dias de folga).
+- XGBoost com parâmetros fixos (400 árvores, profundidade 3, lr 0,03) — sem otimização.
+- Baselines: ingênuo (amanhã = hoje) e sazonal (variação do mesmo ponto do ano anterior).
+- **Testes de não vazamento** (`tests/unit/test_ml.py`): mudar o futuro não altera features
+  do passado; clima recente (< 5 dias) não entra; alvo alinhado; treino termina antes do teste;
+  trecho congelado excluído.
+
+**Resultados (≈1.940 dias de teste por caso):**
+
+| | MAE XGBoost ÷ ingênuo | anos em que venceu | acerto de direção |
+|---|---|---|---|
+| soja h=1 | 1,018 (1,8% pior) | 1/8 | 53,0% |
+| soja h=5 | 1,043 (4,3% pior) | 2/8 | 53,4% |
+| milho h=1 | **0,938 (6,2% melhor)** | **8/8** | **63,2%** |
+| milho h=5 | **0,919 (8,1% melhor)** | 6/8 | **65,6%** |
+
+Sazonal ~45–50% pior que o ingênuo em todos os casos (sazonalidade média não ajuda a prever
+o curto prazo).
+
+**Interpretação (para o relatório):**
+- **Milho Campinas é previsível no curto prazo:** retornos diários com autocorrelação forte
+  (lag 1 = +0,34; lag 5 = +0,22). O XGBoost usa sobretudo os retornos recentes do próprio preço
+  (retorno 5 = 21,6% e retorno 1 = 11% do ganho) — captura o *momentum* de um mercado mais
+  doméstico e menos líquido. Ganho consistente ano a ano, não é sorte de um período.
+- **Soja Paranaguá se comporta quase como passeio aleatório** (autocorrelação lag 1 = +0,11):
+  é preço de exportação, formado por Chicago + dólar, que se ajusta rápido. O modelo espalha a
+  importância por clima e sazonalidade sem ganho fora da amostra — sinal de que aprendeu ruído.
+  Bater o ingênuo na soja exigirá informação que o dataset ainda não tem (futuros de Chicago,
+  prêmio de porto) → motivação para as próximas fontes no TCC.
+- **Conclusão do pré-TCC:** o dataset é utilizável para previsão — sem vazamento, com histórico
+  consistente, e já permite superar o ingênuo onde há sinal (milho). Onde não supera (soja), o
+  resultado é informativo e honesto, não falha do pipeline.
+
+## 2026-10-14 — Previsão no painel e retreino diário
+**Pedido do Pedro:** página no painel para o orientador escolher produto/horizonte, ver preço,
+previsão, gráficos e entender o modelo e seus parâmetros.
+**Decisão:**
+- O experimento grava os resultados no banco (`ml_execucao`, `ml_previsao`, `ml_metrica`,
+  `ml_importancia`; RLS + leitura para `painel_leitura`). O painel não treina nada — só lê.
+- **Previsão futura:** além do walk-forward, 4 modelos treinados com todo o histórico de alvo
+  conhecido preveem a partir do último dia com dado (data-alvo = h-ésimo pregão no calendário
+  B3 + dias sem publicação do CEPEA). **Faixa de 80%** = quantis 10%/90% dos erros
+  (real − previsto, em log-retorno) do próprio XGBoost no teste dos últimos 2 anos — empírica,
+  sem supor distribuição.
+- **Retreino diário:** novo passo no `coleta-diaria.yml` depois da coleta (roda mesmo com coleta
+  parcial; não roda se o `init-db` falhou). ~25 s localmente.
+- Previsões de teste: só a última execução fica no banco. Previsões "futuro" ficam todas →
+  a página mostra o histórico "previsto × real × dentro da faixa?" crescendo a cada dia
+  (avaliação real, fora da amostra, para o relatório).
+- Página **Previsão**: filtros produto/horizonte; previsão atual com faixa; gráfico previsto ×
+  real com período ajustável e o ponto futuro; "escolha um dia e compare"; desempenho por ano;
+  importância; **ficha do modelo** explicando cada parâmetro; histórico diário.
+- Parâmetros explicados (não são 40 árvores — são **400**): 400 árvores, profundidade 3,
+  learning rate 0,03, subsample 0,8, colsample 0,8, min_child_weight 5. Escolhidos **antes** do
+  experimento como configuração conservadora para série financeira ruidosa (muitas árvores
+  rasas aprendendo devagar com amostragem); **não otimizados**.
+**Escopo:** o "modelo de previsão produtizado" segue fora do escopo; a página é apresentada como
+experimento acadêmico de validação ("não é recomendação"), a pedido explícito do Pedro.
+**Bug evitado:** um `%` em comentário do `schema.sql` quebrava o `init-db` (o psycopg trata `%`
+como marcador) — teria derrubado a coleta diária. Corrigido e coberto por teste
+(`test_schema_nao_tem_porcento`).
+**Primeira previsão (execução #1, dados até 14/10):** soja R$ 154,29 → 21/10: R$ 153,73
+(150,30–156,37); milho R$ 65,43 → 21/10: R$ 64,73 (63,24–65,73).
+
 ---
 
 ## Questões em aberto
@@ -267,8 +345,8 @@ DROP bloqueados; `anon` segue vendo 0 linhas; 4 páginas sem exceção (AppTest)
 - [x] ~~Profundidade do histórico do CEPEA via agrobr~~ — 15 dias; resolvido com a planilha.
 - [x] ~~Praça de cada indicador~~ — soja Paranaguá/PR, milho Campinas/SP.
 - [x] ~~Registrar a fonte efetiva do agrobr~~ — feito no bloco 5 (`proveniencia`).
-- [ ] Tratamento do trecho congelado da soja (2014-09-29 → 2015-01-26) no experimento de ML.
-- [ ] Vento de Sorriso/MT: excluir das features ou justificar.
+- [x] ~~Tratamento do trecho congelado da soja no experimento~~ — excluído com folga (bloco 7).
+- [x] ~~Vento de Sorriso/MT~~ — fora das features do experimento.
 - [ ] Ok do orientador para o painel Streamlit como ferramenta interna.
 - [ ] Série de PTAX: usar `cotacao_venda` como principal (padrão de mercado) — confirmar.
 - [ ] **Licenças** — CEPEA é CC BY-NC 4.0 (ok para uso acadêmico, exige atribuição);

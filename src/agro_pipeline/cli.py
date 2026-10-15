@@ -21,6 +21,37 @@ def _init_db(_: argparse.Namespace) -> None:
     print(f"schema aplicado: {resumo['fontes']} fontes, {resumo['series_ativas']} séries ativas")
 
 
+def _experimento(args: argparse.Namespace) -> None:
+    from pathlib import Path
+
+    import pandas as pd
+    from sqlalchemy import text
+
+    from agro_pipeline.db.conexao import engine
+    from agro_pipeline.ml.experimento import executar, metricas
+
+    with engine().connect() as conn:
+        ds = pd.read_sql(text("SELECT * FROM vw_dataset_diario"), conn, parse_dates=["data"]).set_index("data")
+    saida = Path(args.saida)
+    rodadas = executar(ds, saida)
+    for r in rodadas:
+        m = metricas(r.previsoes)
+        print(f"{r.alvo:<6} h={r.h}  dias de teste={len(r.previsoes):>5}  "
+              + "  ".join(f"{mod}: MAE {m.loc[mod, 'MAE']:.3f} ({m.loc[mod, 'MAE_rel_ingenuo']:.3f}×)"
+                          for mod in m.index))
+        f = r.futuro
+        print(f"{'':<8} previsão para {f['data_alvo']:%d/%m/%Y}: R$ {f['prev_xgboost']:.2f} "
+              f"(faixa 80%: {f['prev_xgboost_inf']:.2f}–{f['prev_xgboost_sup']:.2f}; "
+              f"último preço R$ {f['preco']:.2f} em {f['data']:%d/%m/%Y})")
+    print(f"\nresultados em {saida / 'resultados.md'}")
+
+    if not args.sem_banco:
+        from agro_pipeline.ml.persistencia import gravar
+
+        with engine().begin() as conn:
+            print(f"gravado no banco: ml_execucao #{gravar(conn, ds, rodadas)}")
+
+
 def _criar_usuario_painel(_: argparse.Namespace) -> None:
     """Cria (ou troca a senha do) usuário somente leitura do painel publicado.
 
@@ -171,6 +202,10 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser(
         "criar-usuario-painel", help="cria/troca a senha do usuário somente leitura do painel publicado"
     ).set_defaults(func=_criar_usuario_painel)
+    p = sub.add_parser("experimento", help="experimento de validação (baseline × XGBoost); requer .[ml]")
+    p.add_argument("--saida", default="docs/experimento", help="pasta dos resultados")
+    p.add_argument("--sem-banco", action="store_true", help="não grava os resultados nas tabelas ml_*")
+    p.set_defaults(func=_experimento)
 
     args = parser.parse_args(argv)
     args.func(args)

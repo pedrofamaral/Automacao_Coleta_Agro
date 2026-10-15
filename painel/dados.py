@@ -80,6 +80,60 @@ def checagens_recentes() -> pd.DataFrame:
 
 
 @st.cache_data(ttl=300, show_spinner=False)
+def ml_execucao() -> dict | None:
+    """Última execução do experimento de previsão."""
+    df = _ler("""
+        SELECT id, criada_em AT TIME ZONE 'America/Sao_Paulo' AS criada_em, ambiente, versao_codigo,
+               parametros, dataset_inicio, dataset_fim
+        FROM ml_execucao ORDER BY id DESC LIMIT 1
+    """)
+    return None if df.empty else df.iloc[0].to_dict()
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def ml_previsoes(execucao_id: int, produto: str, horizonte: int) -> pd.DataFrame:
+    df = _ler("""
+        SELECT tipo, data, data_alvo, ano_teste, preco, preco_alvo, prev_ingenuo, prev_sazonal,
+               prev_xgboost, prev_xgboost_inf, prev_xgboost_sup
+        FROM ml_previsao WHERE ml_execucao_id = :id AND produto = :p AND horizonte = :h ORDER BY data
+    """, id=execucao_id, p=produto, h=horizonte)
+    for c in ("data", "data_alvo"):
+        df[c] = pd.to_datetime(df[c])
+    return df
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def ml_historico_futuro(produto: str, horizonte: int) -> pd.DataFrame:
+    """Previsões 'futuro' de todas as execuções diárias, com o preço que de fato aconteceu."""
+    df = _ler("""
+        SELECT p.data, p.data_alvo, p.preco, p.prev_xgboost, p.prev_xgboost_inf, p.prev_xgboost_sup,
+               o.valor AS preco_real
+        FROM ml_previsao p
+        LEFT JOIN serie s ON s.codigo = 'cepea.' || p.produto
+        LEFT JOIN observacao o ON o.serie_id = s.id AND o.data = p.data_alvo
+        WHERE p.tipo = 'futuro' AND p.produto = :p AND p.horizonte = :h
+        ORDER BY p.data DESC
+    """, p=produto, h=horizonte)
+    return df.drop_duplicates("data")  # se rodar mais de uma vez no dia, fica a mais recente
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def ml_metricas(execucao_id: int, produto: str, horizonte: int) -> pd.DataFrame:
+    return _ler("""
+        SELECT modelo, ano, mae, rmse, mape, acerto_direcao, mae_rel_ingenuo FROM ml_metrica
+        WHERE ml_execucao_id = :id AND produto = :p AND horizonte = :h ORDER BY ano NULLS FIRST, modelo
+    """, id=execucao_id, p=produto, h=horizonte)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def ml_importancia(execucao_id: int, produto: str, horizonte: int) -> pd.DataFrame:
+    return _ler("""
+        SELECT feature, ganho_pct FROM ml_importancia
+        WHERE ml_execucao_id = :id AND produto = :p AND horizonte = :h ORDER BY ganho_pct DESC
+    """, id=execucao_id, p=produto, h=horizonte)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
 def catalogo() -> pd.DataFrame:
     return _ler("SELECT codigo, categoria, produto, variavel, local, unidade, descricao FROM serie WHERE ativa ORDER BY id")
 

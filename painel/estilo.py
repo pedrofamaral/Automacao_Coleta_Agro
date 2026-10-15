@@ -15,6 +15,8 @@ _CATEGORICA = {
 _SLOT = {
     "soja": 0, "milho": 1, "dolar": 2, "soja_usd": 3,
     "sorriso_mt": 4, "rio_verde_go": 5, "cascavel_pr": 6,
+    # página Previsão: o modelo ganha cor própria (violeta) para não se confundir com soja/milho
+    "xgboost": 6,
 }
 _TINTA = {
     "light": {"primaria": "#0b0b0b", "secundaria": "#52514e", "muted": "#898781",

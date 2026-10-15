@@ -27,7 +27,8 @@ Plano inicial (27/09, parcialmente superado — vale o decisoes.md): claude/plan
 .venv/Scripts/python -m agro_pipeline run           # coleta incremental + qualidade
 .venv/Scripts/python -m agro_pipeline backfill      # histórico completo (desde 2004)
 .venv/Scripts/python -m agro_pipeline qualidade     # só as checagens
-.venv/Scripts/streamlit run painel/app.py           # painel interno
+.venv/Scripts/python -m agro_pipeline experimento   # experimento de ML → docs/experimento/ (requer .[ml])
+.venv/Scripts/streamlit run painel/app.py           # painel (publicado: pipeline-agro-tcc.streamlit.app)
 ```
 No terminal do Windows, usar `PYTHONIOENCODING=utf-8` se a saída quebrar acentos.
 A coleta roda sozinha no GitHub Actions todo dia às 19h (BRT).

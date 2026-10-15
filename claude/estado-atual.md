@@ -6,7 +6,7 @@
 > `decisoes.md`**; o plano foi escrito antes dos testes reais e cita Neon, Docker, TimescaleDB
 > e CONAB, que foram trocados/cortados).
 >
-> Última atualização: **27/09/2026**, fim da 1ª sessão.
+> Última atualização: **14/10/2026** (2ª sessão: painel publicado + experimento de ML).
 
 ---
 
@@ -20,8 +20,8 @@
   preço (soja, milho), câmbio (PTAX) e clima (NASA POWER), mais **um** experimento baseline
   para provar que o dataset serve para previsão.
 - **Fora do escopo (cortado pelo orientador):** modelo otimizado/produtizado, frete/preço
-  líquido por praça, motor de decisão de venda, dashboard de produto. O painel Streamlit que
-  existe é **ferramenta interna** de inspeção/EDA (ok do orientador pendente).
+  líquido por praça, motor de decisão de venda, dashboard de produto. O painel Streamlit
+  (publicado, privado) é **ferramenta de apoio** para mostrar ETL e qualidade ao orientador.
 - **Pedro prefere:** respostas em pt-BR; ver resultados verificados com números; decisões
   registradas para virar texto do relatório; aprovar antes de commits de etapas grandes.
 
@@ -77,10 +77,12 @@
 | `src/agro_pipeline/db/repositorio.py` | execuções, coletas, `gravar_observacoes` (COPY → staging → revisões → upsert) |
 | `src/agro_pipeline/pipeline.py` | `executar()`: janela por tarefa, coleta, validação, gravação, checagens |
 | `src/agro_pipeline/quality/checks.py` | regras de qualidade, calendário B3 (`holidays.financial_holidays("BVMF")`), `resumir()` |
-| `src/agro_pipeline/cli.py` | `init-db`, `run`, `backfill`, `qualidade`; resumo no `GITHUB_STEP_SUMMARY` |
-| `painel/` | Streamlit: `app.py` (navegação), `dados.py` (consultas com cache), `estilo.py` (paleta validada), `paginas/{operacao,qualidade,exploracao}.py` |
-| `tests/unit/` | 23 testes (catálogo, coletores, validação, qualidade); `tests/fixtures/cepea_soja_92.xls` é a planilha real |
-| `.github/workflows/` | `coleta-diaria.yml` (cron + disparo manual run/backfill), `testes.yml` (pytest a cada push) |
+| `src/agro_pipeline/cli.py` | `init-db`, `run`, `backfill`, `qualidade`, `experimento`, `criar-usuario-painel`; resumo no `GITHUB_STEP_SUMMARY` |
+| `src/agro_pipeline/ml/` | experimento: `features.py` (sem vazamento, clima com 5 dias de atraso, `nome_feature`), `experimento.py` (walk-forward, previsão futura com faixa 80%, métricas, `resultados.md`), `persistencia.py` (grava tabelas `ml_*`), `graficos.py` (PNG do relatório) |
+| `docs/experimento/` | resultados gerados do experimento (tabelas, CSVs, 3 figuras) |
+| `painel/` | Streamlit: `app.py` (navegação; lê `st.secrets` e importa de `src/`), `dados.py`, `estilo.py`, `requirements.txt` (nuvem), `paginas/{sobre,operacao,qualidade,exploracao,previsao}.py` (página Previsão lê as tabelas `ml_*`) |
+| `tests/unit/` | 30 testes (catálogo, coletores, validação, qualidade, ML/não vazamento); `tests/fixtures/cepea_soja_92.xls` é a planilha real |
+| `.github/workflows/` | `coleta-diaria.yml` (cron + disparo manual run/backfill; depois da coleta **retreina o XGBoost** e grava a previsão do dia), `testes.yml` (pytest a cada push) |
 | `docker-compose.yml` | **não usado** (sem virtualização na máquina); mantido como alternativa local |
 
 ## 4. Ambiente e acessos
@@ -94,6 +96,10 @@
   Secret `DATABASE_URL` já cadastrado. Push funciona pelo git local (credencial do Windows).
   Status dos runs pode ser lido sem token: `https://api.github.com/repos/pedrofamaral/Automacao_Coleta_Agro/actions/runs`.
 - Commits terminam com a linha `Co-Authored-By` indicada pelo sistema.
+- **Painel publicado:** https://pipeline-agro-tcc.streamlit.app/ (Streamlit Community Cloud, conta do
+  Pedro, app **privado** — convidar viewers em Settings → Sharing). Conecta com o usuário
+  `painel_leitura` (somente leitura; `criar-usuario-painel` troca a senha e regrava
+  `.streamlit/secrets.toml`, que deve então ser colado de novo nos Secrets do app).
 
 ## 5. Estado por bloco
 
@@ -104,14 +110,13 @@
 | 3 | Coletores + backfill | ✅ | 196.412 observações; 2ª rodada inseriu 0 / revisou 0 |
 | 4 | Automação (GitHub Actions) | ✅ | execução #3 `github_actions` ok; testes verdes no CI |
 | 5 | Qualidade | ✅ | 78 checagens, 74 ok, 4 avisos, 0 erros |
-| — | Painel Streamlit (extra, interno) | ✅ | smoke test `AppTest` sem exceções; Pedro aprovou visualmente |
+| — | Painel Streamlit (extra, interno) | ✅ publicado | página Sobre + 3 páginas; usuário somente leitura verificado |
 | 6 | Testes de robustez com banco | ⏳ **próximo** | — |
-| 7 | Experimento de validação (ML) | ⏳ | — |
+| 7 | Experimento de validação (ML) | ✅ 14/10 | milho: XGBoost 6–8% melhor que o ingênuo; soja ≈ ingênuo; previsão diária no painel (página Previsão) |
 | 8 | Documentação e relatório | ⏳ | — |
 
-Execuções registradas até agora: #1 backfill local, #2 e #4 incrementais locais, #3 incremental
-no GitHub Actions. **A primeira execução agendada (cron) é em 27/09 às 19h BRT — conferir na
-próxima sessão** (tabela `execucao`, `ambiente = 'github_actions'`, ou página Operação do painel).
+Execuções: #1–#4 em 27/09 (backfill + testes); **#5–#21 agendadas no GitHub Actions, 27/09 → 13/10,
+17 de 17 com sucesso** (11–25 s cada; cron dispara com atraso, 21h–24h BRT). 0 revisões das fontes.
 
 ## 6. Dados no banco (27/09/2026)
 
@@ -127,8 +132,8 @@ próxima sessão** (tabela `execucao`, `ambiente = 'github_actions'`, ou página
    enquanto a coluna US$ da mesma planilha varia. 11,1% dos dias da soja sem variação.
 2. **Vento NASA em Sorriso/MT suspeito:** mediana 0,08 m/s (outros pontos 0,7–1,8). Idêntico
    na API crua → característica da fonte.
-3. **Radiação NASA 07/09/2026 nula** nos 3 pontos (ainda nula na fonte; será recuperada sozinha
-   pela sobreposição de 30 dias se a NASA publicar).
+3. **Radiação NASA 07/09/2026 nula** nos 3 pontos — continuou nula na fonte e saiu da janela de
+   30 dias de reconsulta: lacuna permanente de 1 dia (limitação a citar).
 4. Saltos sinalizados são eventos reais (10/2008, 18/05/2017, 07/2012) → regra só alerta.
 5. PTAX tem 1 data duplicada no payload histórico (2 boletins) → fica o último.
 6. Localmente o CEPEA via agrobr vem do **cache DuckDB do agrobr** (`proveniencia.from_cache`);
@@ -164,16 +169,9 @@ soja × milho +0,41, **soja × dólar +0,37**; anomalia de chuva no mesmo mês ~
 - Métricas de operação para o relatório a partir da tabela `execucao` (taxa de sucesso,
   duração, completude) — o painel já mostra parte.
 
-### 7.3 Bloco 7 — experimento de validação (ML)
-- `notebooks/02_validacao_baseline.ipynb` lendo `vw_dataset_diario`; instalar `.[ml]`.
-- Alvo: preço da soja (e/ou milho) em t+1 e t+5 dias úteis.
-- Baselines: ingênuo (amanhã = hoje) e sazonal; modelo: XGBoost com lags de preço, dólar e
-  clima (chuva/temperatura agregadas, com defasagens).
-- **Validação walk-forward** (nunca split aleatório); métricas MAE, RMSE, MAPE; comparar com o
-  ingênuo (é o que dá sentido às métricas).
-- Tratar o trecho congelado da soja (reconstruir R$ = US$ × PTAX ou excluir) e não usar o vento
-  de Sorriso sem justificativa.
-- Escopo: só provar que o dataset é utilizável — **não** otimizar o modelo.
+### 7.3 Bloco 7 — ✅ feito em 14/10
+- Resultados em `docs/experimento/resultados.md`; desenho e interpretação em `decisoes.md`.
+- Reexecutar com `python -m agro_pipeline experimento` (dados mudam a cada dia de coleta).
 
 ### 7.4 Bloco 8 — relatório
 - Métricas de operação das ~3 semanas de coleta contínua, achados de qualidade, resultados do
@@ -185,14 +183,16 @@ soja × milho +0,41, **soja × dólar +0,37**; anomalia de chuva no mesmo mês ~
 |---|---|---|
 | 27/09–07/10 | blocos 1–4 | ✅ feitos em 27/09 |
 | 08/10–12/10 | blocos 5–6 | bloco 5 ✅ em 27/09; bloco 6 pendente |
-| 13/10–16/10 | bloco 7 | pendente |
+| 13/10–16/10 | bloco 7 | ✅ em 14/10 |
 | 17/10–20/10 | bloco 8 + folga | pendente |
 
 ## 9. Pendências e cuidados
 
-- [ ] Conferir a 1ª execução agendada (27/09 19h BRT) e as seguintes.
+- [x] ~~Conferir as execuções agendadas~~ — 17/17 ok até 13/10.
 - [ ] Ok do orientador para o painel como ferramenta interna (Pedro vai falar com ele).
 - [ ] PTAX: usar `ptax_venda` como principal no ML (padrão de mercado) — confirmar com Pedro.
+- **Nunca usar `%` no `schema.sql`** (nem em comentário): o psycopg trata como parâmetro e o
+  `init-db` — e a coleta diária — quebra. Há teste para isso.
 - **Gotchas:** no terminal do Windows usar `PYTHONIOENCODING=utf-8`; o `load_dotenv` precisa de
   `find_dotenv(usecwd=True)` (já em `config.py`); avisos "LF will be replaced by CRLF" do git são
   inofensivos; o log do agrobr precisa ser filtrado para WARNING (já na CLI); scripts avulsos com

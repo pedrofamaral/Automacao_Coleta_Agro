@@ -81,7 +81,10 @@ def _gravar_catalogo(conn: Connection) -> None:
 
 
 PAPEL_PAINEL = "painel_leitura"
-TABELAS = ["fonte", "serie", "execucao", "coleta", "observacao", "observacao_revisao", "checagem_qualidade"]
+TABELAS = [
+    "fonte", "serie", "execucao", "coleta", "observacao", "observacao_revisao", "checagem_qualidade",
+    "ml_execucao", "ml_previsao", "ml_metrica", "ml_importancia",
+]
 VIEWS = ["vw_observacao", "vw_dataset_diario"]
 
 

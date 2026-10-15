@@ -116,6 +116,63 @@ CREATE TABLE IF NOT EXISTS checagem_qualidade (
 
 CREATE INDEX IF NOT EXISTS checagem_qualidade_execucao_idx ON checagem_qualidade (execucao_id);
 
+-- Experimento de previsão (comando `experimento`, roda todo dia após a coleta) ----
+
+CREATE TABLE IF NOT EXISTS ml_execucao (
+    id              BIGSERIAL PRIMARY KEY,
+    criada_em       TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ambiente        TEXT NOT NULL,
+    versao_codigo   TEXT,
+    parametros      JSONB NOT NULL DEFAULT '{}',  -- parâmetros do XGBoost, anos, horizontes
+    dataset_inicio  DATE,
+    dataset_fim     DATE,
+    dataset_hash    TEXT
+);
+
+-- 'teste': previsões do walk-forward (preço real conhecido); só a última execução é mantida.
+-- 'futuro': previsão a partir do último dia com dado (preço real ainda desconhecido); o
+-- histórico é mantido para comparar depois com o que aconteceu.
+CREATE TABLE IF NOT EXISTS ml_previsao (
+    ml_execucao_id    BIGINT NOT NULL REFERENCES ml_execucao (id) ON DELETE CASCADE,
+    produto           TEXT NOT NULL,
+    horizonte         SMALLINT NOT NULL,
+    tipo              TEXT NOT NULL CHECK (tipo IN ('teste', 'futuro')),
+    data              DATE NOT NULL,      -- dia t, quando a previsão é feita
+    data_alvo         DATE NOT NULL,      -- dia t + h pregões
+    ano_teste         SMALLINT,
+    preco             DOUBLE PRECISION NOT NULL,  -- preço em t
+    preco_alvo        DOUBLE PRECISION,           -- preço real em t + h (nulo no futuro)
+    prev_ingenuo      DOUBLE PRECISION NOT NULL,
+    prev_sazonal      DOUBLE PRECISION,
+    prev_xgboost      DOUBLE PRECISION NOT NULL,
+    prev_xgboost_inf  DOUBLE PRECISION,           -- faixa de 80 por cento (só no futuro)
+    prev_xgboost_sup  DOUBLE PRECISION,
+    PRIMARY KEY (ml_execucao_id, produto, horizonte, tipo, data)
+);
+
+-- ano nulo = período de teste inteiro
+CREATE TABLE IF NOT EXISTS ml_metrica (
+    ml_execucao_id   BIGINT NOT NULL REFERENCES ml_execucao (id) ON DELETE CASCADE,
+    produto          TEXT NOT NULL,
+    horizonte        SMALLINT NOT NULL,
+    modelo           TEXT NOT NULL,
+    ano              SMALLINT,
+    mae              DOUBLE PRECISION,
+    rmse             DOUBLE PRECISION,
+    mape             DOUBLE PRECISION,
+    acerto_direcao   DOUBLE PRECISION,
+    mae_rel_ingenuo  DOUBLE PRECISION
+);
+
+CREATE TABLE IF NOT EXISTS ml_importancia (
+    ml_execucao_id  BIGINT NOT NULL REFERENCES ml_execucao (id) ON DELETE CASCADE,
+    produto         TEXT NOT NULL,
+    horizonte       SMALLINT NOT NULL,
+    feature         TEXT NOT NULL,
+    ganho_pct       DOUBLE PRECISION NOT NULL,
+    PRIMARY KEY (ml_execucao_id, produto, horizonte, feature)
+);
+
 -- Views ----------------------------------------------------------------------
 
 -- Observações com os metadados da série, para consulta e inspeção.
@@ -148,3 +205,7 @@ ALTER TABLE coleta             ENABLE ROW LEVEL SECURITY;
 ALTER TABLE observacao         ENABLE ROW LEVEL SECURITY;
 ALTER TABLE observacao_revisao ENABLE ROW LEVEL SECURITY;
 ALTER TABLE checagem_qualidade ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ml_execucao        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ml_previsao        ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ml_metrica         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ml_importancia     ENABLE ROW LEVEL SECURITY;

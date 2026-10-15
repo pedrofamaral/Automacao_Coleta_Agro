@@ -28,6 +28,7 @@ paginas = st.navigation([
     st.Page("paginas/operacao.py", title="Operação", icon="⚙️"),
     st.Page("paginas/qualidade.py", title="Qualidade", icon="🔎"),
     st.Page("paginas/exploracao.py", title="Exploração", icon="📈"),
+    st.Page("paginas/previsao.py", title="Previsão", icon="🔮"),
 ])
 
 with st.sidebar:

@@ -33,10 +33,18 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Instalar
-        run: pip install .
+        run: pip install ".[ml]"
 
       - name: Sincronizar schema e catálogo
+        id: schema
         run: python -m agro_pipeline init-db
 
       - name: Coletar
         run: python -m agro_pipeline ${{ inputs.comando || 'run' }}
+
+      # Retreina o XGBoost com o dado do dia e grava a nova previsão (tabelas ml_*, lidas pelo
+      # painel). Roda mesmo se uma fonte falhou na coleta (execução parcial), mas não se a
+      # sincronização do schema falhou.
+      - name: Retreinar modelo e atualizar previsões
+        if: ${{ !cancelled() && steps.schema.outcome == 'success' }}
+        run: python -m agro_pipeline experimento --saida /tmp/experimento

@@ -30,3 +30,11 @@ def test_view_do_dataset_tem_uma_coluna_por_serie_diaria():
     for s in SERIES:
         assert f"AS {coluna_dataset(s.codigo)}" in sql
     assert "security_invoker" in sql
+
+
+def test_schema_nao_tem_porcento():
+    # o driver trata % como marcador de parâmetro: um % (mesmo em comentário) quebra o init-db
+    # e, com ele, a coleta diária no GitHub Actions
+    from agro_pipeline.db.inicializar import sql_schema
+
+    assert "%" not in sql_schema()

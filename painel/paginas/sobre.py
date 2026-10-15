@@ -1,6 +1,10 @@
+from pathlib import Path
+
 import streamlit as st
 
 import dados
+
+FIGURAS = Path(__file__).resolve().parents[2] / "docs" / "experimento"
 
 st.title("Pipeline automatizado de dados públicos do agronegócio")
 st.caption(
@@ -9,9 +13,9 @@ st.caption(
 )
 
 st.markdown(
-    "Pipeline que **coleta todo dia, valida e guarda com histórico** preços agrícolas, câmbio e "
-    "clima de fontes públicas, formando um dataset consistente para o **modelo de previsão de "
-    "preços**, que é a próxima etapa do TCC."
+    "Neste projeto eu construí um pipeline que **coleta todos os dias, valida e guarda com histórico** "
+    "preços agrícolas, câmbio e clima de fontes públicas. Com isso formo um dataset consistente, que "
+    "vai alimentar o **modelo de previsão de preços** do meu TCC."
 )
 
 r = dados.resumo()
@@ -37,46 +41,60 @@ st.caption(
 
 st.subheader("Como funciona")
 st.markdown("""
-1. **Agendamento:** todo dia às 19h (Brasília) o GitHub Actions dispara o pipeline. O computador
-   do aluno pode estar desligado.
-2. **Coleta:** cada fonte é buscada de forma independente e com novas tentativas automáticas, então
-   a falha de uma não derruba as outras. O conteúdo recebido é guardado **bruto**, para
-   rastreabilidade e reprocessamento.
-3. **Validação de entrada:** valores nulos, datas futuras, preços não positivos, unidades ou praças
-   divergentes e duplicatas são **rejeitados**, com o motivo registrado.
-4. **Gravação idempotente:** rodar de novo não duplica nada. Se a fonte **corrige um valor
-   passado**, a correção fica registrada.
-5. **Checagens de qualidade:** completude pelo calendário da B3, fonte parada, saltos anômalos,
-   valores congelados e variáveis climáticas fora do típico geram alertas. Os alertas não alteram
-   os dados.
-6. **Dataset:** uma linha por dia, uma coluna por série, pronto para o modelo.
+1. **Agendamento:** todo dia às 19h (horário de Brasília) o GitHub Actions dispara o pipeline na nuvem.
+   Não dependo do meu computador estar ligado.
+2. **Coleta:** busco cada fonte de forma independente, com novas tentativas automáticas, então a falha
+   de uma não derruba as outras. Guardo o conteúdo recebido **bruto**, para conseguir rastrear a origem
+   de cada valor e reprocessar sem consultar a fonte de novo.
+3. **Validação de entrada:** rejeito valores nulos, datas futuras, preços não positivos, unidades ou
+   praças divergentes e duplicatas, e registro o motivo de cada rejeição.
+4. **Gravação idempotente:** rodar o pipeline de novo não duplica nada. Quando a fonte **corrige um valor
+   passado**, eu registro a correção.
+5. **Checagens de qualidade:** acompanho a completude pelo calendário da B3, fontes paradas, saltos
+   anômalos, valores congelados e variáveis climáticas fora do típico. Essas checagens geram alertas,
+   mas não alteram os dados.
+6. **Dataset:** no fim tenho uma linha por dia e uma coluna por série, pronto para o modelo.
 """)
 
 st.subheader("Fontes")
 st.markdown("""
-| Fonte | Séries | Histórico |
+| Fonte | Séries que coleto | Histórico |
 |---|---|---|
 | **CEPEA/ESALQ** | Indicador da soja (Paranaguá/PR) e do milho (Campinas/SP), R$/saca 60 kg | soja desde 2006, milho desde 2004 |
 | **Banco Central (PTAX)** | Dólar, compra e venda | desde 2004 |
 | **NASA POWER** | Temperatura, chuva, umidade, radiação e vento em Sorriso/MT, Rio Verde/GO e Cascavel/PR | desde 2004 |
 """)
 
-st.subheader("O que a qualidade já encontrou nas fontes")
+st.subheader("O que as checagens de qualidade já encontraram")
 st.markdown("""
 - **Soja "congelada" na fonte:** o preço em R$ ficou parado em R$ 61,17 por 82 dias úteis
-  (set/2014 a jan/2015), enquanto o preço em US$ variava. Um modelo treinado sem essa checagem
-  aprenderia um dado errado.
-- **Vento suspeito em um ponto da NASA** (Sorriso/MT, mediana de 0,08 m/s): a variável fica fora
-  das features do modelo.
-- **Saltos de preço sinalizados que são eventos reais** (crise de 2008, "Joesley Day" em 2017,
-  seca nos EUA em 2012). Por isso a regra alerta, mas não apaga.
+  (set/2014 a jan/2015), enquanto o preço em US$ variava. Sem essa checagem, meu modelo aprenderia um
+  dado errado. Por isso excluí esse trecho do experimento.
+- **Vento suspeito em um ponto da NASA** (Sorriso/MT, mediana de 0,08 m/s): deixei essa variável fora
+  do modelo.
+- **Saltos de preço que são eventos reais** (crise de 2008, "Joesley Day" em 2017, seca nos EUA em
+  2012): por isso a regra só alerta, sem apagar o dado.
 """)
 
-st.subheader("Próxima etapa")
+st.subheader("Primeiro teste de previsão")
+st.markdown("""
+Para mostrar que o dataset serve para previsão, fiz um experimento com **XGBoost** prevendo o preço
+1 e 5 pregões à frente. Comparei com a previsão ingênua ("amanhã = hoje") em validação ano a ano
+(2019–2026): cada ano é previsto só com dados anteriores a ele, sem o modelo enxergar o futuro.
+
+- **Milho:** o modelo erra **6% a 8% menos** que a previsão ingênua, vence em quase todos os anos e acerta
+  a direção do preço em cerca de **65%** das vezes. O preço do milho tem *momentum*, e o modelo aprendeu isso.
+- **Soja:** o modelo fica praticamente empatado com a previsão ingênua. O preço da soja em Paranaguá
+  acompanha Chicago e o dólar e se ajusta muito rápido. Para ir além, vou precisar de novas fontes no TCC,
+  como os contratos futuros.
+""")
+figura = FIGURAS / "fig_mae_relativo_por_ano.png"
+if figura.exists():
+    st.image(str(figura), caption="Erro do modelo ÷ erro da previsão ingênua, por ano de teste (abaixo de 1 = melhor).")
+
+st.subheader("Próximos passos")
 st.markdown(
-    "Experimento de validação: prever o preço da soja e do milho alguns dias à frente com "
-    "**XGBoost**, comparando com a previsão ingênua (\"amanhã = hoje\") em validação temporal "
-    "(walk-forward). O objetivo é mostrar que o dataset é utilizável para previsão. O modelo "
-    "otimizado fica para o TCC."
+    "Agora vou finalizar os testes de robustez do pipeline (falhas e reprocessamento) e a documentação "
+    "técnica. No TCC, desenvolvo o modelo de previsão completo a partir deste dataset."
 )
-st.caption("Navegue pelas páginas ao lado: Operação (execuções), Qualidade (checagens) e Exploração (gráficos).")
+st.caption("Navegue pelas páginas ao lado: Operação (execuções), Qualidade (checagens), Exploração (gráficos) e Previsão (o modelo, as previsões e como foi treinado).")
