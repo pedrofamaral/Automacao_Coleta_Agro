@@ -89,3 +89,44 @@ def importancia(imps: dict[str, pd.Series], h: int, destino: Path, n: int = 10) 
     fig.tight_layout()
     fig.savefig(destino, dpi=160)
     plt.close(fig)
+
+
+AQUA = "#00b894"
+
+
+def kfold(resumo: pd.DataFrame, destino: Path) -> None:
+    """Redução do erro em relação ao ingênuo, por esquema de validação (k-fold embaralhado × temporal).
+
+    Barras divergentes a partir de zero: à direita o XGBoost erra menos que o ingênuo, à esquerda
+    erra mais. Cores validadas (azul/laranja/aqua, todos os pares) e valor escrito em cada barra.
+    """
+    esquemas = [  # (chave no resumo, rótulo, cor), na ordem de cima para baixo dentro de cada caso
+        ("embaralhado_2019", "k-fold embaralhado (mesmos dias de teste, 2019 em diante)", LARANJA),
+        ("anual", "walk-forward anual (2019 em diante)", AZUL),
+        ("temporal", "TimeSeriesSplit, intervalo = h (2008 em diante)", AQUA),
+    ]
+    casos = [("milho", 1), ("milho", 5), ("soja", 1), ("soja", 5)]
+    _estilo()
+    fig, ax = plt.subplots(figsize=(10, 6))
+    altura, passo = 0.26, 1.0
+    for i, (produto, h) in enumerate(casos):
+        for j, (chave, rotulo, cor) in enumerate(esquemas):
+            ganho = 100 * (1 - resumo.loc[(produto, h, chave), "mae_rel_agregado"])
+            y = i * passo + (j - 1) * (altura + 0.02)
+            ax.barh(y, ganho, height=altura, color=cor, label=rotulo if i == 0 else None)
+            ax.text(ganho + (0.4 if ganho >= 0 else -0.4), y, f"{ganho:+.1f}%".replace(".", ",").replace("-", "\u2212"),
+                    va="center", ha="left" if ganho >= 0 else "right", fontsize=9, color=SECUNDARIA)
+    ax.axvline(0, color=MUTED, linewidth=1.5)
+    ax.set_yticks([i * passo for i in range(len(casos))],
+                  [f"{p.capitalize()}, {_horizonte(h)}" for p, h in casos])
+    ax.invert_yaxis()
+    ax.grid(axis="y", visible=False)
+    lim = ax.get_xlim()
+    ax.set_xlim(lim[0] - 3, lim[1] + 4)
+    ax.set_xlabel("Redução do erro (MAE) em relação ao ingênuo, em %  —  à direita: XGBoost melhor")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncols=1, fontsize=9)
+    fig.suptitle("Mesmo modelo, mesmos dados: o k-fold embaralhado promete ganho que não se confirma",
+                 x=0.01, ha="left", fontsize=12)
+    fig.tight_layout()
+    fig.savefig(destino, dpi=160)
+    plt.close(fig)

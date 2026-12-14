@@ -21,17 +21,23 @@ def _init_db(_: argparse.Namespace) -> None:
     print(f"schema aplicado: {resumo['fontes']} fontes, {resumo['series_ativas']} séries ativas")
 
 
-def _experimento(args: argparse.Namespace) -> None:
-    from pathlib import Path
-
+def _carregar_dataset():
     import pandas as pd
     from sqlalchemy import text
 
     from agro_pipeline.db.conexao import engine
-    from agro_pipeline.ml.experimento import executar, metricas
 
     with engine().connect() as conn:
-        ds = pd.read_sql(text("SELECT * FROM vw_dataset_diario"), conn, parse_dates=["data"]).set_index("data")
+        return pd.read_sql(text("SELECT * FROM vw_dataset_diario"), conn, parse_dates=["data"]).set_index("data")
+
+
+def _experimento(args: argparse.Namespace) -> None:
+    from pathlib import Path
+
+    from agro_pipeline.db.conexao import engine
+    from agro_pipeline.ml.experimento import executar, metricas
+
+    ds = _carregar_dataset()
     saida = Path(args.saida)
     rodadas = executar(ds, saida)
     for r in rodadas:
@@ -50,6 +56,23 @@ def _experimento(args: argparse.Namespace) -> None:
 
         with engine().begin() as conn:
             print(f"gravado no banco: ml_execucao #{gravar(conn, ds, rodadas)}")
+
+
+def _kfold(args: argparse.Namespace) -> None:
+    """Compara k-fold embaralhado × temporal × walk-forward. Só lê o banco."""
+    from pathlib import Path
+
+    from agro_pipeline.ml.validacao_cruzada import comparar, gravar
+
+    ds = _carregar_dataset()
+    resumo, detalhe = comparar(ds)
+    saida = Path(args.saida)
+    gravar(ds, resumo, detalhe, saida)
+    for (produto, h, esquema), r in resumo.iterrows():
+        print(f"{produto:<6} h={h}  {esquema:<17} MAE ÷ ingênuo {r['mae_rel_agregado']:.3f} "
+              f"(folds: {r['mae_rel_media']:.3f} ± {r['mae_rel_desvio']:.3f}, "
+              f"venceu {r['folds_vencidos']}/{r['n_folds']})")
+    print(f"\nresultados em {saida / 'resultados_kfold.md'}")
 
 
 def _criar_usuario_painel(_: argparse.Namespace) -> None:
@@ -206,6 +229,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--saida", default="docs/experimento", help="pasta dos resultados")
     p.add_argument("--sem-banco", action="store_true", help="não grava os resultados nas tabelas ml_*")
     p.set_defaults(func=_experimento)
+    p = sub.add_parser("kfold", help="k-fold embaralhado × temporal × walk-forward (só leitura); requer .[ml]")
+    p.add_argument("--saida", default="docs/experimento/kfold", help="pasta dos resultados")
+    p.set_defaults(func=_kfold)
 
     args = parser.parse_args(argv)
     args.func(args)

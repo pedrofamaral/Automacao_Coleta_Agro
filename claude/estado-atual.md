@@ -6,14 +6,16 @@
 > `decisoes.md`**; o plano foi escrito antes dos testes reais e cita Neon, Docker, TimescaleDB
 > e CONAB, que foram trocados/cortados).
 >
-> Última atualização: **06/12/2026** (4ª sessão): **Relatório Final gerado** em
-> `docs/relatorio/Relatorio_Final_Estagio_Pedro_Amaral.docx` (+ `_previa.pdf`); como regerar e
-> os números de operação até 06/12 estão em `decisoes.md` (06/12). k-fold **não feita** (citada
-> como trabalho futuro). Operação: 71 execuções, todas com coleta concluída; 8 runs vermelhos por
-> alerta de defasagem da NASA.
-> **Urgente:** cron do GitHub será desativado por volta de 13/12/2026 (60 dias sem commit desde
-> 14/10) — fazer um commit/push antes. **Pendente:** 11 valores de precipitação NASA inflados
-> (×24) de 11–18/09/2026 no banco (ver `decisoes.md`, 06/12).
+> Última atualização: **14/12/2026** (5ª sessão): **apresentação final preparada** — deck para
+> **10 min** com demonstração ao vivo do painel; slides cortados ficam como reserva no fim (artifact "Apresentação final – pipeline de dados do agronegócio",
+> https://claude.ai/artifact/CqaF8f3Ya24oEu3QeiyzsZ) e roteiro (Claude Doc "Roteiro da apresentação
+> final", https://claude.ai/artifact/LF7MG5n9NE6rf9X8U1BHgM). **Comparação k-fold embaralhado ×
+> temporal feita** (`python -m agro_pipeline kfold`, resultados em `docs/experimento/kfold/` e em
+> `decisoes.md`, 14/12). Commits `9e2b06a` e `ae18666` enviados (painel de 24/10 + relatório).
+> **Urgente:** o GitHub desativou o cron em 14/12 (`disabled_inactivity`); o push não reativa —
+> Pedro precisa clicar em Actions → Coleta diária → Enable workflow. **Pendente:** 11 valores de
+> precipitação NASA inflados (×24) de 11–18/09/2026 no banco (ver `decisoes.md`, 06/12); o
+> Relatório Final (06/12) ainda diz que a k-fold não foi feita.
 
 ---
 

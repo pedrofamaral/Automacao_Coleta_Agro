@@ -398,6 +398,53 @@ mais o episódio ×24).
 **Risco:** o GitHub desativa cron em repositório público após 60 dias sem atividade; último
 commit em 14/10/2026 → desativação por volta de **13/12/2026** se nada for enviado.
 
+## 2026-12-14 — Comparação k-fold embaralhado × temporal
+**Decisão:** atender ao estudo de k-fold pedido pelo orientador com uma comparação controlada:
+mesmo modelo (XGBoost com os parâmetros fixos), mesmas features e mesma métrica (MAE ÷ ingênuo);
+só muda a separação treino/teste. Três esquemas: `KFold(8, shuffle=True)`;
+`TimeSeriesSplit(8, gap=h)` (janela expansiva, h pregões de intervalo para nenhum alvo do treino
+invadir o teste); walk-forward anual 2019–2026. O embaralhado também é medido **só nos dias de
+2019 em diante** (os mesmos do walk-forward), para isolar o efeito do vazamento.
+Comando `python -m agro_pipeline kfold` (só leitura, nada vai para o banco);
+código em `src/agro_pipeline/ml/validacao_cruzada.py`, figura em `graficos.kfold`, saídas em
+`docs/experimento/kfold/` (`resultados_kfold.md`, CSVs, `fig_kfold.png`). 2 testes novos em
+`test_ml.py` (temporal: treino e alvos do treino terminam antes do teste; embaralhado: mistura
+passado e futuro). 32 testes no total.
+**Resultados (dados até 11/12/2026; redução do erro vs ingênuo nos mesmos dias de teste):**
+
+| | embaralhado promete | walk-forward mede | TimeSeriesSplit (2008+) |
+|---|---|---|---|
+| milho h=1 | +8,1% | +6,0% | +4,2% |
+| milho h=5 | +21,3% | +7,8% | +7,5% |
+| soja h=1 | −0,5% | −1,8% | −6,4% |
+| soja h=5 | **+10,7%** | **−4,5%** | −10,8% |
+
+**Interpretação:**
+- O vazamento cresce com o horizonte: com h = 5 o alvo de um dia se sobrepõe em 4 pregões ao dos
+  vizinhos, que estão no treino do embaralhado. Na soja h=5 a conclusão **se inverte** (diria
+  que o modelo vence o ingênuo em 8 de 8 folds, com 64% de acerto de direção).
+- O TimeSeriesSplit confirma o walk-forward (milho melhor, soja pior). Na soja ele é mais
+  pessimista porque os primeiros folds (2008–2015) treinam com ~550–1.650 dias.
+- Validação formal: dias de treino posteriores ao início do teste = 0 em todos os folds temporais.
+**Ambiente:** localmente (xgboost 3.4.1) o walk-forward difere na 3ª casa da execução diária no
+Actions (milho h=5: 0,922 × 0,917; soja h=5: 1,045 × 1,050) — diferença de ambiente/versão, não
+de dados (o recorte em 04/12 também não reproduz o hash da execução #53). A comparação vale
+porque os três esquemas rodam no mesmo ambiente. Para a apresentação, o slide 10 mantém os
+números do relatório (iguais aos do Actions/painel) e o slide da comparação usa a execução local.
+**Pendente (TCC):** ajuste de hiperparâmetros por validação temporal só no período de treino
+(validação aninhada), comparado com os parâmetros fixos.
+
+## 2026-12-14 — Agendamento desativado por inatividade e apresentação final
+- A API do GitHub mostrou `coleta-diaria.yml` em `disabled_inactivity` em 14/12 (último run
+  agendado 14/12 09:53 UTC, sucesso; 79 execuções no Actions até aí). Commits `9e2b06a` (painel
+  de 24/10 + experimento regerado) e `ae18666` (relatório final) enviados, mas **o push não
+  reativa** o workflow: precisa do botão Enable workflow. Limitação da infraestrutura gratuita
+  a citar.
+- Apresentação: limite de **10 min**, com o app funcionando ao vivo. Deck (artifact Slides) com
+  ~11 slides principais e ~3 min de demonstração do painel; os demais slides ficam no fim como
+  reserva para perguntas e plano B. Roteiro em Claude Doc (checklist do dia, roteiro por slide,
+  demonstração, perguntas prováveis, números). Links em `estado-atual.md`.
+
 ---
 
 ## Questões em aberto

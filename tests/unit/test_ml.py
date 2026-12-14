@@ -86,3 +86,24 @@ def test_metricas_ingenuo_e_referencia():
     assert m.loc["xgboost", "MAE"] == pytest.approx(0.0, abs=1e-9)
     assert m.loc["xgboost", "acerto_direcao_%"] == 100.0
     assert m.loc["ingenuo", "MAE_rel_ingenuo"] == 1.0
+
+
+def test_kfold_temporal_treina_so_com_o_passado_e_respeita_o_intervalo(ds):
+    from agro_pipeline.ml.validacao_cruzada import folds_temporais
+
+    for h in (1, 5):
+        df = montar_dados(ds, "soja", h)
+        folds = list(folds_temporais(df, h))
+        assert len(folds) == 8
+        for treino, teste in folds:
+            assert treino.index.max() < teste.index.min()
+            # nenhum alvo do treino cai dentro do período de teste
+            assert treino["data_alvo"].max() < teste.index.min()
+
+
+def test_kfold_embaralhado_mistura_passado_e_futuro(ds):
+    from agro_pipeline.ml.validacao_cruzada import folds_embaralhados
+
+    treino, teste = next(folds_embaralhados(montar_dados(ds, "soja", 5)))
+    assert (treino.index > teste.index.min()).any()  # é justamente o vazamento que o estudo mede
+    assert treino.index.intersection(teste.index).empty

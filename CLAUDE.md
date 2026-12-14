@@ -28,6 +28,7 @@ Plano inicial (27/09, parcialmente superado — vale o decisoes.md): claude/plan
 .venv/Scripts/python -m agro_pipeline backfill      # histórico completo (desde 2004)
 .venv/Scripts/python -m agro_pipeline qualidade     # só as checagens
 .venv/Scripts/python -m agro_pipeline experimento   # experimento de ML → docs/experimento/ (requer .[ml])
+.venv/Scripts/python -m agro_pipeline kfold         # k-fold embaralhado × temporal → docs/experimento/kfold/ (só leitura)
 .venv/Scripts/streamlit run painel/app.py           # painel (publicado: pipeline-agro-tcc.streamlit.app)
 ```
 No terminal do Windows, usar `PYTHONIOENCODING=utf-8` se a saída quebrar acentos.
