@@ -6,7 +6,14 @@
 > `decisoes.md`**; o plano foi escrito antes dos testes reais e cita Neon, Docker, TimescaleDB
 > e CONAB, que foram trocados/cortados).
 >
-> Última atualização: **14/10/2026** (2ª sessão: painel publicado + experimento de ML).
+> Última atualização: **06/12/2026** (4ª sessão): **Relatório Final gerado** em
+> `docs/relatorio/Relatorio_Final_Estagio_Pedro_Amaral.docx` (+ `_previa.pdf`); como regerar e
+> os números de operação até 06/12 estão em `decisoes.md` (06/12). k-fold **não feita** (citada
+> como trabalho futuro). Operação: 71 execuções, todas com coleta concluída; 8 runs vermelhos por
+> alerta de defasagem da NASA.
+> **Urgente:** cron do GitHub será desativado por volta de 13/12/2026 (60 dias sem commit desde
+> 14/10) — fazer um commit/push antes. **Pendente:** 11 valores de precipitação NASA inflados
+> (×24) de 11–18/09/2026 no banco (ver `decisoes.md`, 06/12).
 
 ---
 

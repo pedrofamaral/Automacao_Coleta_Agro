@@ -338,6 +338,66 @@ como marcador) — teria derrubado a coleta diária. Corrigido e coberto por tes
 **Primeira previsão (execução #1, dados até 14/10):** soja R$ 154,29 → 21/10: R$ 153,73
 (150,30–156,37); milho R$ 65,43 → 21/10: R$ 64,73 (63,24–65,73).
 
+## 2026-10-24 — Operação até 23/10 e proveniência real do CEPEA
+- 28 execuções no GitHub Actions (27/09 → 23/10), **28/28 com sucesso**; retreino diário do
+  modelo rodando desde 15/10 (`ml_execucao` #2–#10); 197.022 observações.
+- **Proveniência no Actions:** o agrobr pega o CEPEA do **espelho Notícias Agrícolas**
+  (`selected_source = noticias_agricolas`), não do site do CEPEA — o site bloqueia IP de
+  datacenter (Cloudflare). Explica os ~7 s no Actions vs <1 s local (local vinha do cache
+  DuckDB). Os valores bateram com a planilha oficial (0 revisões em todo o período).
+- Exemplo (execução #31, 23/10, 12 s): CEPEA soja/milho 9 recebidas, 2 inseridas cada; PTAX 2
+  inseridas (venda + compra); NASA 37 dias reconsultados por ponto, 6 inseridas, 27–31
+  rejeitadas como nulas (dias ainda não publicados).
+
+## 2026-10-24 — K-fold cross-validation: estudar agora, implementar depois
+**Contexto:** o orientador pediu para estudar k-fold cross-validation (referência: DataCamp,
+"K-Fold Cross-Validation", V. Chugani) para ajustar o treinamento.
+**Decisão (Pedro, relatório de 26/10):** não implementar agora; no relatório, citar que o
+treinamento está sendo estudado à luz da validação cruzada e que o próximo passo é treinar e
+melhorar os modelos com ela.
+**Pontos técnicos para quando implementar:**
+- O k-fold padrão (`KFold(shuffle=True)`) supõe dados i.i.d. — inválido para série temporal
+  (treinaria com o futuro). O próprio artigo recomenda *Time Series Split* / *forward chaining*.
+- O walk-forward atual **já é** um k-fold temporal com k = 8 (um fold por ano de teste,
+  janela de treino expansiva). Formalizar com `TimeSeriesSplit` + `gap` = horizonte h e reportar
+  MAE por fold com média ± desvio padrão.
+- Experimento didático: comparar k-fold embaralhado × temporal nos mesmos dados (esperado:
+  embaralhado com erro artificialmente baixo por vazamento).
+- Ajuste de hiperparâmetros (profundidade, learning rate, nº de árvores) por busca em grade com
+  k-fold temporal **só no período de treino** (ex.: até 2018), avaliação final 2019–2026
+  (validação aninhada) — comparar com os parâmetros fixos atuais.
+- Pré-processamento (ex.: padronização) deve ser ajustado **dentro** de cada fold — o artigo
+  sugere fazer antes, o que vaza informação (o XGBoost não precisa de padronização).
+
+## 2026-12-06 — Relatório Final e balanço da operação (27/09 → 06/12)
+**Relatório Final** gerado no modelo ABNT da PUC Minas: `docs/relatorio/gerar_relatorio_final.js`
+(docx-js) → `finalizar_no_word.ps1` (Word atualiza o sumário e exporta a prévia em PDF);
+figuras novas por `docs/relatorio/figuras_relatorio_final.py` (só leitura do banco). Status
+declarados com honestidade: k-fold **não realizada**; testes de robustez, documentação e revisão
+bibliográfica **parciais** (sem `reprocessar`, sem testes de integração, sem README/arquitetura).
+**Operação (números do relatório):**
+- 71 execuções no Actions (70 agendadas + 1 manual), uma por dia agendado; 426 coletas, 0 falhas,
+  0 novas tentativas. **8 runs ficaram vermelhos no GitHub** (18/10, 19/10, 27–29/10, 11–12/11,
+  24/11) por checagem de **defasagem** da NASA (radiação > 7 dias; em 29/10 todas as variáveis) —
+  a coleta foi concluída; o `status` no banco é `sucesso`. O "28/28" do preliminar contava só o
+  banco; o final corrige isso.
+- Atraso do cron: mediana 3,6 h, máximo 23,4 h (início de dezembro). Sem perda de dado.
+- CEPEA: espelho Notícias Agrícolas até ~08/11; **site do CEPEA direto a partir da semana de
+  09/11**. 0 revisões em CEPEA/PTAX em todo o período.
+- 198.025 observações, 41 MB; 53 retreinos do modelo; 128 previsões diárias conferidas
+  (73% dentro da faixa de 80%; soja h=5 só 40% — alta forte da soja em out–nov).
+**Incidente NASA (precipitação ×24):** entre 20 e 26/10 a precipitação chegou exatamente 24×
+maior (ex.: 18,37 → 440,88 mm). Validação rejeitou os > 500 mm (24 rejeições, 4 datas × 6 runs);
+o resto virou revisão; em 26/10 a fonte corrigiu (69 revisões de volta). **11 valores de 11 a
+18/09/2026 (Cascavel 11–15 e 18/09; Rio Verde 12–16/09) continuam inflados no banco** — saíram da
+janela de 30 dias antes da correção. Afetam chuva30/chuva90 até ~meados de dezembro.
+Correção pendente: recoletar a janela (reprocessamento/backfill) + regra de plausibilidade por
+histórico (a faixa típica usa mediana anual e não pega valor isolado).
+Revisões totais: 696, todas NASA (reprocessamentos em 20/10 e 26/11, ~1 °C nas temperaturas,
+mais o episódio ×24).
+**Risco:** o GitHub desativa cron em repositório público após 60 dias sem atividade; último
+commit em 14/10/2026 → desativação por volta de **13/12/2026** se nada for enviado.
+
 ---
 
 ## Questões em aberto
