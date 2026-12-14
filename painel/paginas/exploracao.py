@@ -29,7 +29,7 @@ f2.download_button(
 d = ds.loc[str(periodo[0]):str(periodo[1])]
 
 if d.index.min() <= pd.Timestamp("2015-01-26") and d.index.max() >= pd.Timestamp("2014-09-29"):
-    st.info("O período inclui o trecho em que a soja em R$ ficou congelada na fonte (29/09/2014 → 26/01/2015). "
+    st.info("O período inclui o trecho em que a soja em R\\$ ficou congelada na fonte (29/09/2014 → 26/01/2015). "
             "Veja a página Qualidade.", icon="⚠️")
 
 # Números do momento ----------------------------------------------------------
@@ -56,7 +56,7 @@ estilo.mostrar(estilo.layout(fig, "R$/sc 60 kg"))
 # Índice base 100 -------------------------------------------------------------
 st.subheader("Evolução comparada (índice, início do período = 100)")
 st.caption("Séries em escalas diferentes num único eixo: cada uma é dividida pelo próprio valor inicial.")
-com_usd = st.toggle("Incluir soja em US$ (R$ ÷ PTAX) — separa o efeito do câmbio", value=True)
+com_usd = st.toggle("Incluir soja em US\\$ (R\\$ ÷ PTAX) — separa o efeito do câmbio", value=True)
 indices = {ent: d[c].dropna() for ent, c in PRECOS.items()}
 if com_usd:
     indices["soja_usd"] = (d["cepea_soja"] / d["bcb_ptax_venda"]).dropna()

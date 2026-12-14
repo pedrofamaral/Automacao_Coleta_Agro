@@ -1,7 +1,7 @@
 # Experimento de validação — resultados
 
-Gerado em 14/10/2026 por `python -m agro_pipeline experimento`.
-Dataset: `vw_dataset_diario`, 01/01/2004 → 14/10/2026, 8323 dias, sha256 (CSV) `af8597062101bc9c`.
+Gerado em 24/10/2026 por `python -m agro_pipeline experimento`.
+Dataset: `vw_dataset_diario`, 01/01/2004 → 23/10/2026, 8332 dias, sha256 (CSV) `b1df23c63673e4b7`.
 
 ## Desenho
 
@@ -18,18 +18,18 @@ MAE e RMSE em R$/saca; MAE ÷ ingênuo < 1 significa melhor que o ingênuo. O in
 
 | produto   | horizonte   | modelo                  |   MAE (R$) |   RMSE (R$) |   MAPE (%) | acerto de direção (%)   |   MAE ÷ ingênuo |
 |:----------|:------------|:------------------------|-----------:|------------:|-----------:|:------------------------|----------------:|
-| soja      | h=1         | Ingênuo (amanhã = hoje) |      1.035 |       1.483 |       0.72 | —                       |           1     |
-| soja      | h=1         | Sazonal (ano anterior)  |      1.541 |       2.129 |       1.08 | 49.2                    |           1.49  |
-| soja      | h=1         | XGBoost                 |      1.054 |       1.51  |       0.74 | 53.0                    |           1.018 |
-| soja      | h=5         | Ingênuo (amanhã = hoje) |      2.622 |       3.641 |       1.83 | —                       |           1     |
-| soja      | h=5         | Sazonal (ano anterior)  |      3.913 |       5.294 |       2.73 | 50.8                    |           1.493 |
-| soja      | h=5         | XGBoost                 |      2.734 |       3.781 |       1.94 | 53.4                    |           1.043 |
-| milho     | h=1         | Ingênuo (amanhã = hoje) |      0.367 |       0.526 |       0.55 | —                       |           1     |
-| milho     | h=1         | Sazonal (ano anterior)  |      0.552 |       0.766 |       0.82 | 55.2                    |           1.504 |
-| milho     | h=1         | XGBoost                 |      0.344 |       0.484 |       0.52 | 63.2                    |           0.938 |
-| milho     | h=5         | Ingênuo (amanhã = hoje) |      1.287 |       1.784 |       1.91 | —                       |           1     |
-| milho     | h=5         | Sazonal (ano anterior)  |      1.846 |       2.539 |       2.71 | 57.0                    |           1.435 |
-| milho     | h=5         | XGBoost                 |      1.183 |       1.62  |       1.76 | 65.6                    |           0.919 |
+| soja      | h=1         | Ingênuo (amanhã = hoje) |      1.033 |       1.481 |       0.72 | —                       |           1     |
+| soja      | h=1         | Sazonal (ano anterior)  |      1.538 |       2.126 |       1.07 | 49.2                    |           1.489 |
+| soja      | h=1         | XGBoost                 |      1.051 |       1.507 |       0.74 | 53.0                    |           1.017 |
+| soja      | h=5         | Ingênuo (amanhã = hoje) |      2.617 |       3.636 |       1.83 | —                       |           1     |
+| soja      | h=5         | Sazonal (ano anterior)  |      3.91  |       5.288 |       2.73 | 50.7                    |           1.494 |
+| soja      | h=5         | XGBoost                 |      2.732 |       3.777 |       1.93 | 53.3                    |           1.044 |
+| milho     | h=1         | Ingênuo (amanhã = hoje) |      0.366 |       0.525 |       0.55 | —                       |           1     |
+| milho     | h=1         | Sazonal (ano anterior)  |      0.551 |       0.764 |       0.82 | 55.3                    |           1.504 |
+| milho     | h=1         | XGBoost                 |      0.344 |       0.484 |       0.52 | 62.8                    |           0.94  |
+| milho     | h=5         | Ingênuo (amanhã = hoje) |      1.288 |       1.784 |       1.91 | —                       |           1     |
+| milho     | h=5         | Sazonal (ano anterior)  |      1.846 |       2.537 |       2.71 | 57.0                    |           1.433 |
+| milho     | h=5         | XGBoost                 |      1.188 |       1.624 |       1.77 | 65.2                    |           0.922 |
 
 ## MAE do XGBoost ÷ MAE do ingênuo, por ano de teste
 
@@ -44,7 +44,7 @@ Abaixo de 1 = XGBoost melhor que o ingênuo naquele ano.
 | 2023 |      1.012 |      1.087 |       0.954 |       1.02  |
 | 2024 |      1.018 |      1.073 |       0.942 |       0.976 |
 | 2025 |      1.015 |      1.059 |       0.922 |       0.875 |
-| 2026 |      0.988 |      0.929 |       0.906 |       0.815 |
+| 2026 |      0.98  |      0.945 |       0.926 |       0.867 |
 
 Anos em que o XGBoost venceu o ingênuo: soja h=1: 1/8, soja h=5: 2/8, milho h=1: 8/8, milho h=5: 6/8
 

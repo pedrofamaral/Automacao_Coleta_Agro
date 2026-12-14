@@ -60,15 +60,15 @@ st.subheader("Fontes")
 st.markdown("""
 | Fonte | Séries que coleto | Histórico |
 |---|---|---|
-| **CEPEA/ESALQ** | Indicador da soja (Paranaguá/PR) e do milho (Campinas/SP), R$/saca 60 kg | soja desde 2006, milho desde 2004 |
+| **CEPEA/ESALQ** | Indicador da soja (Paranaguá/PR) e do milho (Campinas/SP), R\\$/saca 60 kg | soja desde 2006, milho desde 2004 |
 | **Banco Central (PTAX)** | Dólar, compra e venda | desde 2004 |
 | **NASA POWER** | Temperatura, chuva, umidade, radiação e vento em Sorriso/MT, Rio Verde/GO e Cascavel/PR | desde 2004 |
 """)
 
 st.subheader("O que as checagens de qualidade já encontraram")
 st.markdown("""
-- **Soja "congelada" na fonte:** o preço em R$ ficou parado em R$ 61,17 por 82 dias úteis
-  (set/2014 a jan/2015), enquanto o preço em US$ variava. Sem essa checagem, meu modelo aprenderia um
+- **Soja "congelada" na fonte:** o preço em R\\$ ficou parado em R\\$ 61,17 por 82 dias úteis
+  (set/2014 a jan/2015), enquanto o preço em US\\$ variava. Sem essa checagem, meu modelo aprenderia um
   dado errado. Por isso excluí esse trecho do experimento.
 - **Vento suspeito em um ponto da NASA** (Sorriso/MT, mediana de 0,08 m/s): deixei essa variável fora
   do modelo.

@@ -66,10 +66,12 @@ def layout(fig: go.Figure, titulo_y: str = "", altura: int = 380, hover: str = "
         gridcolor=tinta("grade"), linecolor=tinta("base"), zerolinecolor=tinta("base"),
         tickfont=dict(color=tinta("muted")), title_font=dict(color=tinta("secundaria")),
         showline=True,
+        automargin=True,
     )
     fig.update_layout(
         height=altura,
-        margin=dict(l=8, r=8, t=36, b=8),
+        # margens para os rótulos dos eixos não serem cortados (automargin ajusta o resto)
+        margin=dict(l=64, r=16, t=40, b=48),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(family='system-ui, -apple-system, "Segoe UI", sans-serif', color=tinta("primaria"), size=13),
@@ -79,7 +81,25 @@ def layout(fig: go.Figure, titulo_y: str = "", altura: int = 380, hover: str = "
         xaxis=eixo,
         yaxis={**eixo, "title": titulo_y},
     )
+    if _eixo_de_datas(fig):
+        # datas em português (o Plotly usa nomes de mês em inglês), conforme o zoom
+        dia = 86_400_000
+        fig.update_xaxes(tickformatstops=[
+            dict(dtickrange=[None, 31 * dia], value="%d/%m"),
+            dict(dtickrange=[31 * dia, "M12"], value="%m/%Y"),
+            dict(dtickrange=["M12", None], value="%Y"),
+        ])
     return fig
+
+
+def _eixo_de_datas(fig: go.Figure) -> bool:
+    import pandas as pd
+
+    for t in fig.data:
+        x = getattr(t, "x", None)
+        if x is not None and len(x) and pd.api.types.is_datetime64_any_dtype(pd.Series(list(x[:3]))):
+            return True
+    return False
 
 
 def linha(fig: go.Figure, x, y, entidade: str, **kwargs) -> None:

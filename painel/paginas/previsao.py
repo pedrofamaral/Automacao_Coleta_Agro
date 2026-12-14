@@ -28,7 +28,8 @@ prev = dados.ml_previsoes(int(ex["id"]), produto, horizonte)
 teste = prev[prev["tipo"] == "teste"]
 futuro = prev[prev["tipo"] == "futuro"]
 
-brl = lambda v: f"R$ {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")  # noqa: E731
+brl = lambda v: f"R\\$ {v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")  # noqa: E731
+num = lambda v: f"{v:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")  # noqa: E731
 pct = lambda v, casas=1: f"{v:+.{casas}%}".replace(".", ",")  # noqa: E731
 
 # Previsão atual --------------------------------------------------------------------------------
@@ -42,8 +43,9 @@ else:
     c1.metric(f"Último preço ({f['data']:%d/%m/%Y})", brl(f["preco"]))
     c2.metric(f"Previsão do XGBoost para {f['data_alvo']:%d/%m/%Y}", brl(f["prev_xgboost"]),
               f"{pct(variacao, 2)} vs último preço", delta_color="off")
-    c3.metric("Faixa provável (80%)", f"{brl(f['prev_xgboost_inf'])} a {brl(f['prev_xgboost_sup'])}",
-              help="Em 80% dos casos dos últimos 2 anos, o erro do modelo ficou dentro desta faixa.")
+    c3.metric("Faixa provável 80% (R$)", f"{f['prev_xgboost_inf']:.0f} – {f['prev_xgboost_sup']:.0f}",
+              help=f"De {num(f['prev_xgboost_inf'])} a {num(f['prev_xgboost_sup'])}. Em 80% dos casos dos "
+                   "últimos 2 anos, o erro do modelo ficou dentro desta faixa.")
     c4.metric("Previsão ingênua (amanhã = hoje)", brl(f["prev_ingenuo"]),
               help="A referência que o modelo precisa superar.")
 
@@ -183,22 +185,18 @@ hist = dados.ml_historico_futuro(produto, horizonte)
 if hist.empty:
     st.caption("Ainda não há histórico.")
 else:
-    hist = hist.assign(erro=hist["prev_xgboost"] - hist["preco_real"],
-                       dentro=[None if pd.isna(r) else ("✅ sim" if i <= r <= s else "❌ não")
-                               for r, i, s in zip(hist["preco_real"], hist["prev_xgboost_inf"], hist["prev_xgboost_sup"])])
-    st.dataframe(
-        hist[["data", "data_alvo", "preco", "prev_xgboost", "prev_xgboost_inf", "prev_xgboost_sup", "preco_real", "erro", "dentro"]],
-        hide_index=True, width="stretch",
-        column_config={
-            "data": st.column_config.DateColumn("feita em", format="DD/MM/YYYY"),
-            "data_alvo": st.column_config.DateColumn("para", format="DD/MM/YYYY"),
-            "preco": st.column_config.NumberColumn("preço no dia", format="R$ %.2f"),
-            "prev_xgboost": st.column_config.NumberColumn("previsto", format="R$ %.2f"),
-            "prev_xgboost_inf": st.column_config.NumberColumn("faixa (mín.)", format="R$ %.2f"),
-            "prev_xgboost_sup": st.column_config.NumberColumn("faixa (máx.)", format="R$ %.2f"),
-            "preco_real": st.column_config.NumberColumn("real", format="R$ %.2f"),
-            "erro": st.column_config.NumberColumn("erro", format="%+.2f"),
-            "dentro": "real dentro da faixa?",
-        },
-    )
+    real = hist["preco_real"]
+    tabela = pd.DataFrame({
+        "feita em": pd.to_datetime(hist["data"]).dt.strftime("%d/%m/%Y"),
+        "para": pd.to_datetime(hist["data_alvo"]).dt.strftime("%d/%m/%Y"),
+        "preço no dia": [f"R$ {num(v)}" for v in hist["preco"]],
+        "previsto": [f"R$ {num(v)}" for v in hist["prev_xgboost"]],
+        "faixa 80%": [f"{num(i)} – {num(s_)}" for i, s_ in zip(hist["prev_xgboost_inf"], hist["prev_xgboost_sup"])],
+        "real": ["aguardando" if pd.isna(v) else f"R$ {num(v)}" for v in real],
+        "erro (previsto − real)": ["" if pd.isna(r) else f"{p_ - r:+.2f}".replace(".", ",")
+                                   for p_, r in zip(hist["prev_xgboost"], real)],
+        "real dentro da faixa?": ["" if pd.isna(r) else ("✅ sim" if i <= r <= s_ else "❌ não")
+                                  for r, i, s_ in zip(real, hist["prev_xgboost_inf"], hist["prev_xgboost_sup"])],
+    })
+    st.dataframe(tabela, hide_index=True, width="stretch")
     st.caption("O preço real aparece quando a data-alvo chega e a coleta diária grava o valor.")
